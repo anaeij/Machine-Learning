@@ -2417,40 +2417,6 @@ vertical-align: -.125em;
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Model</th>
-<th style="text-align: left;">Selected settings</th>
-<th style="text-align: right;">Mean CV RMSE</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">OLS</td>
-<td style="text-align: left;">None (no tuning)</td>
-<td style="text-align: right;">0.1396</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Lasso</td>
-<td style="text-align: left;">penalty = 0.004281</td>
-<td style="text-align: right;">0.1362</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Random forest</td>
-<td style="text-align: left;">mtry = 10, min_n = 20</td>
-<td style="text-align: right;">0.1420</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<p><strong>Lasso</strong> has the lowest mean cross-validated RMSE (0.1362).</p>
-</section>
-<section id="did-the-cv-winner-also-win-on-the-test-set" class="level3">
-<h3 class="anchored" data-anchor-id="did-the-cv-winner-also-win-on-the-test-set">3. Did the CV winner also win on the test set?</h3>
-<div class="cell">
-<div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
 <colgroup>
 <col style="width: 20%">
 <col style="width: 32%">
@@ -2493,7 +2459,11 @@ vertical-align: -.125em;
 </table>
 </div>
 </div>
-<p><strong>No.</strong> The CV winner was Lasso, and the model with the lowest test RMSE was <strong>Random forest</strong> (0.1557). Its test RMSE was 0.0104 points lower than OLS (0.1557 vs. 0.1661) on the 0-1 scale.</p>
+<p><strong>Lasso</strong> has the lowest mean cross-validated RMSE (0.1362). The same table also gives the test RMSE and MAE used in Question 3.</p>
+</section>
+<section id="did-the-cv-winner-also-win-on-the-test-set" class="level3">
+<h3 class="anchored" data-anchor-id="did-the-cv-winner-also-win-on-the-test-set">3. Did the CV winner also win on the test set?</h3>
+<p><strong>No.</strong> Using the Test RMSE and Test MAE columns in the table above, the CV winner was Lasso, and the model with the lowest test RMSE was <strong>Random forest</strong> (0.1557). Its test RMSE was 0.0104 points lower than OLS (0.1557 vs. 0.1661) on the 0-1 scale.</p>
 </section>
 <section id="which-three-predictors-were-most-important-in-the-final-random-forest" class="level3">
 <h3 class="anchored" data-anchor-id="which-three-predictors-were-most-important-in-the-final-random-forest">4. Which three predictors were most important in the final random forest?</h3>
@@ -3320,44 +3290,37 @@ loaded via a namespace (and not attached):
 <span id="cb6-290"><a href="#cb6-290" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb6-291"><a href="#cb6-291" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: q2-table</span></span>
 <span id="cb6-292"><a href="#cb6-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-293"><a href="#cb6-293" aria-hidden="true" tabindex="-1"></a>cv_tbl <span class="sc">|&gt;</span></span>
-<span id="cb6-294"><a href="#cb6-294" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">4</span>, <span class="at">align =</span> <span class="st">&quot;llr&quot;</span>)</span>
+<span id="cb6-293"><a href="#cb6-293" aria-hidden="true" tabindex="-1"></a>full_tbl <span class="sc">|&gt;</span></span>
+<span id="cb6-294"><a href="#cb6-294" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">4</span>, <span class="at">align =</span> <span class="st">&quot;llrrr&quot;</span>)</span>
 <span id="cb6-295"><a href="#cb6-295" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb6-296"><a href="#cb6-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-297"><a href="#cb6-297" aria-hidden="true" tabindex="-1"></a>**`r cv_winner`** has the lowest mean cross-validated RMSE (<span class="in">`r sprintf(&quot;%.4f&quot;, min(cv_tbl$&quot;Mean CV RMSE&quot;))`</span>).</span>
+<span id="cb6-297"><a href="#cb6-297" aria-hidden="true" tabindex="-1"></a>**`r cv_winner`** has the lowest mean cross-validated RMSE (<span class="in">`r sprintf(&quot;%.4f&quot;, min(cv_tbl$&quot;Mean CV RMSE&quot;))`</span>). The same table also gives the test RMSE and MAE used in Question 3.</span>
 <span id="cb6-298"><a href="#cb6-298" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-299"><a href="#cb6-299" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Did the CV winner also win on the test set?</span></span>
 <span id="cb6-300"><a href="#cb6-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-303"><a href="#cb6-303" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-304"><a href="#cb6-304" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: q3-table</span></span>
-<span id="cb6-305"><a href="#cb6-305" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-306"><a href="#cb6-306" aria-hidden="true" tabindex="-1"></a>full_tbl <span class="sc">|&gt;</span></span>
-<span id="cb6-307"><a href="#cb6-307" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">4</span>, <span class="at">align =</span> <span class="st">&quot;llrrr&quot;</span>)</span>
-<span id="cb6-308"><a href="#cb6-308" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb6-309"><a href="#cb6-309" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-310"><a href="#cb6-310" aria-hidden="true" tabindex="-1"></a>**`r if (test_winner == cv_winner) &quot;Yes&quot; else &quot;No&quot;`.** The CV winner was `r cv_winner`, and the model with the lowest test RMSE was **`r test_winner`** (<span class="in">`r sprintf(&quot;%.4f&quot;, min(full_tbl$&quot;Test RMSE&quot;))`</span>). <span class="in">`r if (test_winner == &quot;OLS&quot;) &quot;OLS won, so the improvement over OLS is 0.&quot; else sprintf(&quot;Its test RMSE was %.4f points lower than OLS (%.4f vs. %.4f) on the 0-1 scale.&quot;, rmse_gain, min(full_tbl$&quot;Test RMSE&quot;), ols_rmse)`</span></span>
+<span id="cb6-301"><a href="#cb6-301" aria-hidden="true" tabindex="-1"></a>**`r if (test_winner == cv_winner) &quot;Yes&quot; else &quot;No&quot;`.** Using the Test RMSE and Test MAE columns in the table above, the CV winner was `r cv_winner`, and the model with the lowest test RMSE was **`r test_winner`** (<span class="in">`r sprintf(&quot;%.4f&quot;, min(full_tbl$&quot;Test RMSE&quot;))`</span>). <span class="in">`r if (test_winner == &quot;OLS&quot;) &quot;OLS won, so the improvement over OLS is 0.&quot; else sprintf(&quot;Its test RMSE was %.4f points lower than OLS (%.4f vs. %.4f) on the 0-1 scale.&quot;, rmse_gain, min(full_tbl$&quot;Test RMSE&quot;), ols_rmse)`</span></span>
+<span id="cb6-302"><a href="#cb6-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-303"><a href="#cb6-303" aria-hidden="true" tabindex="-1"></a><span class="fu">### 4. Which three predictors were most important in the final random forest?</span></span>
+<span id="cb6-304"><a href="#cb6-304" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-305"><a href="#cb6-305" aria-hidden="true" tabindex="-1"></a>The forest was refit at the selected settings (mtry = <span class="in">`r best_forest$mtry`</span>, min_n = <span class="in">`r best_forest$min_n`</span>) with <span class="in">`importance = &quot;permutation&quot;`</span>. The scores are the increase in out-of-bag error after permuting each predictor, and the top three are:</span>
+<span id="cb6-306"><a href="#cb6-306" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-309"><a href="#cb6-309" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-310"><a href="#cb6-310" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: q4-table</span></span>
 <span id="cb6-311"><a href="#cb6-311" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-312"><a href="#cb6-312" aria-hidden="true" tabindex="-1"></a><span class="fu">### 4. Which three predictors were most important in the final random forest?</span></span>
-<span id="cb6-313"><a href="#cb6-313" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-314"><a href="#cb6-314" aria-hidden="true" tabindex="-1"></a>The forest was refit at the selected settings (mtry = <span class="in">`r best_forest$mtry`</span>, min_n = <span class="in">`r best_forest$min_n`</span>) with <span class="in">`importance = &quot;permutation&quot;`</span>. The scores are the increase in out-of-bag error after permuting each predictor, and the top three are:</span>
-<span id="cb6-315"><a href="#cb6-315" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-318"><a href="#cb6-318" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-319"><a href="#cb6-319" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: q4-table</span></span>
+<span id="cb6-312"><a href="#cb6-312" aria-hidden="true" tabindex="-1"></a>top_importance <span class="sc">|&gt;</span></span>
+<span id="cb6-313"><a href="#cb6-313" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Rank =</span> <span class="fu">row_number</span>(), <span class="at">.before =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-314"><a href="#cb6-314" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">5</span>, <span class="at">align =</span> <span class="st">&quot;rlr&quot;</span>)</span>
+<span id="cb6-315"><a href="#cb6-315" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-316"><a href="#cb6-316" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-317"><a href="#cb6-317" aria-hidden="true" tabindex="-1"></a>In order, they are **`r top_importance$Predictor[1]`** (`r sprintf(&quot;%.5f&quot;, top_importance[[2]][1])`), **`r top_importance$Predictor[2]`** (`r sprintf(&quot;%.5f&quot;, top_importance[[2]][2])`), and **`r top_importance$Predictor[3]`** (<span class="in">`r sprintf(&quot;%.5f&quot;, top_importance[[2]][3])`</span>).</span>
+<span id="cb6-318"><a href="#cb6-318" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-319"><a href="#cb6-319" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproducibility</span></span>
 <span id="cb6-320"><a href="#cb6-320" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-321"><a href="#cb6-321" aria-hidden="true" tabindex="-1"></a>top_importance <span class="sc">|&gt;</span></span>
-<span id="cb6-322"><a href="#cb6-322" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Rank =</span> <span class="fu">row_number</span>(), <span class="at">.before =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
-<span id="cb6-323"><a href="#cb6-323" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">5</span>, <span class="at">align =</span> <span class="st">&quot;rlr&quot;</span>)</span>
-<span id="cb6-324"><a href="#cb6-324" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-323"><a href="#cb6-323" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb6-324"><a href="#cb6-324" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: session</span></span>
 <span id="cb6-325"><a href="#cb6-325" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-326"><a href="#cb6-326" aria-hidden="true" tabindex="-1"></a>In order, they are **`r top_importance$Predictor[1]`** (`r sprintf(&quot;%.5f&quot;, top_importance[[2]][1])`), **`r top_importance$Predictor[2]`** (`r sprintf(&quot;%.5f&quot;, top_importance[[2]][2])`), and **`r top_importance$Predictor[3]`** (<span class="in">`r sprintf(&quot;%.5f&quot;, top_importance[[2]][3])`</span>).</span>
-<span id="cb6-327"><a href="#cb6-327" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-328"><a href="#cb6-328" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproducibility</span></span>
-<span id="cb6-329"><a href="#cb6-329" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-332"><a href="#cb6-332" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb6-333"><a href="#cb6-333" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: session</span></span>
-<span id="cb6-334"><a href="#cb6-334" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-335"><a href="#cb6-335" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
-<span id="cb6-336"><a href="#cb6-336" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-326"><a href="#cb6-326" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb6-327"><a href="#cb6-327" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
