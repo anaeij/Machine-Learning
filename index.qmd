@@ -274,22 +274,15 @@ knitr::kable(split_summary, align = "lrr")
 ```{r}
 #| label: q2-table
 
-cv_tbl |>
-  knitr::kable(digits = 4, align = "llr")
-```
-
-**`r cv_winner`** has the lowest mean cross-validated RMSE (`r sprintf("%.4f", min(cv_tbl$"Mean CV RMSE"))`).
-
-### 3. Did the CV winner also win on the test set?
-
-```{r}
-#| label: q3-table
-
 full_tbl |>
   knitr::kable(digits = 4, align = "llrrr")
 ```
 
-**`r if (test_winner == cv_winner) "Yes" else "No"`.** The CV winner was `r cv_winner`, and the model with the lowest test RMSE was **`r test_winner`** (`r sprintf("%.4f", min(full_tbl$"Test RMSE"))`). `r if (test_winner == "OLS") "OLS won, so the improvement over OLS is 0." else sprintf("Its test RMSE was %.4f points lower than OLS (%.4f vs. %.4f) on the 0-1 scale.", rmse_gain, min(full_tbl$"Test RMSE"), ols_rmse)`
+**`r cv_winner`** has the lowest mean cross-validated RMSE (`r sprintf("%.4f", min(cv_tbl$"Mean CV RMSE"))`). The same table also gives the test RMSE and MAE used in Question 3.
+
+### 3. Did the CV winner also win on the test set?
+
+**`r if (test_winner == cv_winner) "Yes" else "No"`.** Using the Test RMSE and Test MAE columns in the table above, the CV winner was `r cv_winner`, and the model with the lowest test RMSE was **`r test_winner`** (`r sprintf("%.4f", min(full_tbl$"Test RMSE"))`). `r if (test_winner == "OLS") "OLS won, so the improvement over OLS is 0." else sprintf("Its test RMSE was %.4f points lower than OLS (%.4f vs. %.4f) on the 0-1 scale.", rmse_gain, min(full_tbl$"Test RMSE"), ols_rmse)`
 
 ### 4. Which three predictors were most important in the final random forest?
 
