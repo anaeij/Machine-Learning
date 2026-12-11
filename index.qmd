@@ -1,0 +1,311 @@
+---
+title: "OLS, Lasso, and Random Forest Predictions of Violent Crime"
+subtitle: "UCI Communities and Crime"
+author: "Ali Naeij"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    code-fold: show
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Purpose
+
+This report compares ordinary least squares (OLS), lasso regression, and a random forest on one continuous prediction task: the reported violent crime rate per capita (`ViolentCrimesPerPop`, on UCI's published 0–1 scale) for 1,994 U.S. communities. Communities from the same state are kept together in every resampling step (the train/test split and the cross-validation folds), so each model is always evaluated on states it has not been fit on.
+
+## Data
+
+The data are the *Communities and Crime* dataset (1990 U.S. Census, 1990 LEMAS survey, and 1995 FBI UCR data), released under CC BY 4.0.
+
+> Redmond, M. (2009). *Communities and Crime* [Dataset]. UCI Machine Learning Repository. <https://doi.org/10.24432/C53W3X>
+
+`communities.data` and `communities.names` are stored in `data/` beside this file.
+
+```{r}
+#| label: import
+
+library(tidymodels)
+library(readr)
+
+metadata <- read_lines("data/communities.names")
+
+attribute_lines <- grep("^@attribute[[:space:]]+", trimws(metadata),
+                        value = TRUE)
+
+column_names <- vapply(strsplit(attribute_lines, "[[:space:]]+"),
+                       function(fields) fields[2], character(1))
+
+raw <- read_csv(
+  "data/communities.data",
+  col_names = column_names,
+  na = "?",
+  col_types = cols(
+    .default = col_double(),
+    communityname = col_character()
+  ),
+  show_col_types = FALSE
+)
+
+stopifnot(nrow(raw) == 1994, ncol(raw) == 128,
+          nrow(problems(raw)) == 0)
+
+communities <- raw |>
+  select(state, ViolentCrimesPerPop, population:PctSameState85,
+         LandArea, PopDens, PctUsePubTrans)
+
+stopifnot(!anyNA(communities$state),
+          !anyNA(communities$ViolentCrimesPerPop))
+```
+
+## Split and resampling folds
+
+A state-grouped 75/25 split, then five state-grouped, observation-balanced training folds. The seed is reset before each random step. The same folds are used for all three workflows.
+
+```{r}
+#| label: split
+
+set.seed(9041)
+crime_split <- group_initial_split(communities, group = state, prop = 0.75)
+train <- training(crime_split)
+test <- testing(crime_split)
+
+set.seed(9041)
+folds <- group_vfold_cv(train, group = state, v = 5, balance = "observations")
+```
+
+## Shared recipe
+
+`state` is kept as an ID variable (it is not a predictor). Preprocessing is estimated inside each analysis fold because the recipe is part of each workflow.
+
+```{r}
+#| label: recipe
+
+crime_recipe <- recipe(ViolentCrimesPerPop ~ ., data = train) |>
+  update_role(state, new_role = "id") |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_zv(all_numeric_predictors()) |>
+  step_lincomb(all_numeric_predictors()) |>
+  step_normalize(all_numeric_predictors())
+```
+
+## Models and cross-validation
+
+```{r}
+#| label: workflows
+
+# Use this base workflow for OLS, lasso, and the random forest.
+base_workflow <- workflow() |>
+  add_recipe(crime_recipe)
+
+cv_metrics <- metric_set(rmse)
+
+# OLS: no hyperparameters to tune
+ols_wf <- base_workflow |>
+  add_model(linear_reg() |> set_engine("lm"))
+
+ols_cv <- fit_resamples(
+  ols_wf,
+  resamples = folds,
+  metrics = cv_metrics
+)
+
+# Lasso: tune the penalty
+lasso_wf <- base_workflow |>
+  add_model(
+    linear_reg(penalty = tune(), mixture = 1) |>
+      set_engine("glmnet", standardize = FALSE)
+  )
+
+lasso_grid <- tibble(penalty = 10^seq(-5, 0, length.out = 20))
+
+lasso_cv <- tune_grid(
+  lasso_wf,
+  resamples = folds,
+  grid = lasso_grid,
+  metrics = cv_metrics
+)
+
+# Random forest: tune mtry and min_n
+forest_wf <- base_workflow |>
+  add_model(
+    rand_forest(trees = 500, mtry = tune(), min_n = tune()) |>
+      set_mode("regression") |>
+      set_engine("ranger", seed = 9041)
+  )
+
+forest_grid <- crossing(
+  mtry = c(10L, 30L, 50L),
+  min_n = c(5L, 20L)
+)
+
+set.seed(9041)
+forest_cv <- tune_grid(
+  forest_wf,
+  resamples = folds,
+  grid = forest_grid,
+  metrics = cv_metrics
+)
+
+# Select the settings with the lowest mean cross-validated RMSE.
+best_lasso <- select_best(lasso_cv, metric = "rmse")
+best_forest <- select_best(forest_cv, metric = "rmse")
+```
+
+## Final evaluation on the test set
+
+The two tuned workflows are finalized at their selected settings, and all three workflows are refit on the full training set and scored on the held-out states with `last_fit()`. RMSE and MAE are on the original 0–1 scale.
+
+```{r}
+#| label: final-fits
+
+test_metrics <- metric_set(rmse, mae)
+
+final_lasso_wf <- finalize_workflow(lasso_wf, best_lasso)
+final_forest_wf <- finalize_workflow(forest_wf, best_forest)
+
+ols_test <- last_fit(ols_wf, crime_split, metrics = test_metrics)
+lasso_test <- last_fit(final_lasso_wf, crime_split, metrics = test_metrics)
+forest_test <- last_fit(final_forest_wf, crime_split, metrics = test_metrics)
+```
+
+```{r}
+#| label: results-tables
+
+# Q1 values
+split_summary <- tibble(
+  Partition = c("Training", "Test"),
+  Communities = c(nrow(train), nrow(test)),
+  States = c(n_distinct(train$state), n_distinct(test$state))
+)
+shared_states <- length(intersect(train$state, test$state))
+
+# Q2 and Q3 values: one three-row table
+cv_rmse <- function(res, config = NULL) {
+  out <- collect_metrics(res) |> filter(.metric == "rmse")
+  if (!is.null(config)) out <- filter(out, .config == config)
+  out$mean
+}
+
+test_tbl <- list(
+  OLS = ols_test,
+  Lasso = lasso_test,
+  `Random forest` = forest_test
+) |>
+  map(collect_metrics) |>
+  list_rbind(names_to = "Model") |>
+  select(Model, .metric, .estimate) |>
+  pivot_wider(names_from = .metric, values_from = .estimate)
+
+cv_tbl <- tibble(
+  Model = c("OLS", "Lasso", "Random forest"),
+  `Selected settings` = c(
+    "None (no tuning)",
+    sprintf("penalty = %.4g", best_lasso$penalty),
+    sprintf("mtry = %s, min_n = %s", best_forest$mtry, best_forest$min_n)
+  ),
+  `Mean CV RMSE` = c(
+    cv_rmse(ols_cv),
+    cv_rmse(lasso_cv, best_lasso$.config),
+    cv_rmse(forest_cv, best_forest$.config)
+  )
+)
+
+full_tbl <- cv_tbl |>
+  left_join(test_tbl, by = "Model") |>
+  rename(`Test RMSE` = rmse, `Test MAE` = mae)
+
+cv_winner <- cv_tbl$Model[which.min(cv_tbl$`Mean CV RMSE`)]
+test_winner <- full_tbl$Model[which.min(full_tbl$`Test RMSE`)]
+ols_rmse <- full_tbl$`Test RMSE`[full_tbl$Model == "OLS"]
+rmse_gain <- ols_rmse - min(full_tbl$`Test RMSE`)
+
+# Q4 values: refit the forest at the selected settings with permutation importance
+importance_wf <- base_workflow |>
+  add_model(
+    rand_forest(
+      trees = 500,
+      mtry = best_forest$mtry,
+      min_n = best_forest$min_n
+    ) |>
+      set_mode("regression") |>
+      set_engine("ranger", seed = 9041, importance = "permutation")
+  )
+
+importance_fit <- fit(importance_wf, data = train)
+
+importance_scores <- importance_fit |>
+  extract_fit_engine() |>
+  pluck("variable.importance")
+
+top_importance <- tibble(
+  Predictor = names(importance_scores),
+  `Permutation importance` = unname(importance_scores)
+) |>
+  arrange(desc(`Permutation importance`)) |>
+  slice_head(n = 3)
+```
+
+## Answers
+
+### 1. Did the split keep states together?
+
+**`r if (shared_states == 0) "Yes" else "No"`.** The training set has `r split_summary$Communities[1]` communities from `r split_summary$States[1]` states, and the test set has `r split_summary$Communities[2]` communities from `r split_summary$States[2]` states. `r shared_states` states occur in both partitions.
+
+```{r}
+#| label: q1-table
+
+knitr::kable(split_summary, align = "lrr")
+```
+
+### 2. What did cross-validation select?
+
+```{r}
+#| label: q2-table
+
+cv_tbl |>
+  knitr::kable(digits = 4, align = "llr")
+```
+
+**`r cv_winner`** has the lowest mean cross-validated RMSE (`r sprintf("%.4f", min(cv_tbl$"Mean CV RMSE"))`).
+
+### 3. Did the CV winner also win on the test set?
+
+```{r}
+#| label: q3-table
+
+full_tbl |>
+  knitr::kable(digits = 4, align = "llrrr")
+```
+
+**`r if (test_winner == cv_winner) "Yes" else "No"`.** The CV winner was `r cv_winner`, and the model with the lowest test RMSE was **`r test_winner`** (`r sprintf("%.4f", min(full_tbl$"Test RMSE"))`). `r if (test_winner == "OLS") "OLS won, so the improvement over OLS is 0." else sprintf("Its test RMSE was %.4f points lower than OLS (%.4f vs. %.4f) on the 0-1 scale.", rmse_gain, min(full_tbl$"Test RMSE"), ols_rmse)`
+
+### 4. Which three predictors were most important in the final random forest?
+
+The forest was refit at the selected settings (mtry = `r best_forest$mtry`, min_n = `r best_forest$min_n`) with `importance = "permutation"`. The scores are the increase in out-of-bag error after permuting each predictor, and the top three are:
+
+```{r}
+#| label: q4-table
+
+top_importance |>
+  mutate(Rank = row_number(), .before = 1) |>
+  knitr::kable(digits = 5, align = "rlr")
+```
+
+In order, they are **`r top_importance$Predictor[1]`** (`r sprintf("%.5f", top_importance[[2]][1])`), **`r top_importance$Predictor[2]`** (`r sprintf("%.5f", top_importance[[2]][2])`), and **`r top_importance$Predictor[3]`** (`r sprintf("%.5f", top_importance[[2]][3])`).
+
+## Reproducibility
+
+```{r}
+#| label: session
+#| code-fold: true
+
+sessionInfo()
+```
