@@ -12,7 +12,7 @@ format:
     embed-resources: true
     theme: cosmo
 execute:
-  echo: true
+  echo: false
   warning: false
   message: false
 ---
@@ -71,6 +71,7 @@ A state-grouped 75/25 split, then five state-grouped, observation-balanced train
 
 ```{r}
 #| label: split
+#| echo: true
 
 set.seed(9041)
 crime_split <- group_initial_split(communities, group = state, prop = 0.75)
@@ -87,6 +88,7 @@ folds <- group_vfold_cv(train, group = state, v = 5, balance = "observations")
 
 ```{r}
 #| label: recipe
+#| echo: true
 
 crime_recipe <- recipe(ViolentCrimesPerPop ~ ., data = train) |>
   update_role(state, new_role = "id") |>
@@ -100,6 +102,7 @@ crime_recipe <- recipe(ViolentCrimesPerPop ~ ., data = train) |>
 
 ```{r}
 #| label: workflows
+#| echo: true
 
 # Use this base workflow for OLS, lasso, and the random forest.
 base_workflow <- workflow() |>
@@ -165,6 +168,7 @@ The two tuned workflows are finalized at their selected settings, and all three 
 
 ```{r}
 #| label: final-fits
+#| echo: true
 
 test_metrics <- metric_set(rmse, mae)
 
@@ -305,7 +309,6 @@ In order, they are **`r top_importance$Predictor[1]`** (`r sprintf("%.5f", top_i
 
 ```{r}
 #| label: session
-#| code-fold: true
 
 sessionInfo()
 ```
